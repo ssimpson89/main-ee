@@ -1,0 +1,43 @@
+diff --git a/crates/volant/src/python/callbacks.py b/crates/volant/src/python/callbacks.py
+index 6281378..ba46432 100644
+--- a/crates/volant/src/python/callbacks.py
++++ b/crates/volant/src/python/callbacks.py
+@@ -5,6 +5,7 @@ lands under ansible-playbook. The frames travel over the socket given as standar
+ and dispatch are ansible-core's own `TaskQueueManager`, built without what it needs to run tasks.
+ """
+ 
++import uuid as _uuid_mod
+ import json
+ import os
+ import socket
+@@ -103,7 +104,7 @@ class Variables:
+         return ask({"extra": True})
+ 
+     def get_vars(self, play=None, host=None, task=None, **_):
+-        variables = ask({"host": host.get_name() if host else None, "task": getattr(task, "_uuid", None)})
++        variables = ask({"host": host.get_name() if host else None, "task": getattr(task, "_volant_key", getattr(task, "_uuid", None))})
+         variables["vars"] = dict(variables)
+         return variables
+ 
+@@ -139,7 +140,11 @@ def task_class(fields):
+ def make_task(fields):
+     """A task as a callback reads it. The fields it has no value for keep their defaults."""
+     task = task_class(fields)()
+-    task._uuid = fields.pop("uuid")
++    engine_key = fields.pop("uuid")
++    # The engine names a task by its path; plugins such as ansible-runner's put _uuid in file
++    # names, so they get a real uuid derived from that key instead.
++    task._volant_key = engine_key
++    task._uuid = str(_uuid_mod.uuid5(_uuid_mod.NAMESPACE_URL, engine_key))
+     path = fields.pop("path", None) or ""
+     task.get_path = lambda: path
+     owner = fields.pop("role", None)
+@@ -147,7 +152,7 @@ def make_task(fields):
+         task._role = role(owner)
+     for key, value in fields.items():
+         setattr(task, key, value)
+-    TASKS[task._uuid] = task
++    TASKS[engine_key] = task
+     return task
+ 
+ 

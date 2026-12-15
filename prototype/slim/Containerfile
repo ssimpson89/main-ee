@@ -1,0 +1,28 @@
+ARG SRC=ghcr.io/ssimpson89/main-ee:latest
+FROM ${SRC} AS reshape
+USER 0
+# ca.crt: the CA of an HTTPS proxy, if the build runs behind one; an empty file otherwise
+COPY ca.crt /tmp/ca.crt
+COPY reshape.sh mkzip.py lazyzip.py /tmp/
+RUN --network=host /tmp/reshape.sh
+
+# Each COPY is one layer. Order: rarely changes -> often changes, so a nightly
+# errata rebuild or a collection bump re-pushes only the layers it touched.
+FROM scratch
+COPY --from=reshape /stage/os/     /
+COPY --from=reshape /stage/bins/   /
+COPY --from=reshape /stage/gcloud/ /
+COPY --from=reshape /stage/azure/  /
+COPY --from=reshape /stage/py/     /
+COPY --from=reshape /stage/core/   /
+COPY --from=reshape /stage/coll/   /
+ENV container=oci \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PIP_BREAK_SYSTEM_PACKAGES=1 \
+    CLOUDSDK_PYTHON=/usr/bin/python3 \
+    HOME=/runner
+LABEL ansible-execution-environment=true
+WORKDIR /runner
+USER 1000
+ENTRYPOINT ["/opt/builder/bin/entrypoint", "dumb-init"]
+CMD ["bash"]
