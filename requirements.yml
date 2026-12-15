@@ -17,14 +17,8 @@ collections:
     version: "2.2.2"
   - name: ansible.utils
     version: "6.1.0"
-  - name: ansible.windows
-    version: "3.8.0"
   - name: ansibleguy.opnsense
     version: "1.2.16"
-  - name: awx.awx
-    version: "24.6.1"
-  - name: azure.azcollection
-    version: "4.0.0"
   - name: community.aws
     version: "9.3.0"
   - name: community.general
@@ -33,18 +27,10 @@ collections:
     version: "2.3.0"
   - name: community.proxmox
     version: "2.0.0"
-  - name: community.vmware
-    version: "4.8.6"
-  - name: community.windows
-    version: "3.3.0"
-  - name: google.cloud
-    version: "1.14.0"
+  - name: ctrliq.ascender
+    version: "25.7.1"
   - name: kubernetes.core
     version: "6.5.0"
-  - name: microsoft.ad
-    version: "1.12.1"
-  - name: openstack.cloud
-    version: "2.6.0"
   - name: ovirt.ovirt
     version: "3.2.2"
   - name: theforeman.foreman

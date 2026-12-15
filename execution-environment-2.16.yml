@@ -48,8 +48,6 @@ dependencies:
 additional_build_files:
   - src: includes/ascender.sudoers
     dest: configs
-  - src: includes/google-cloud-cli.repo
-    dest: configs
   - src: includes/hashicorp.repo
     dest: configs
 
@@ -59,9 +57,14 @@ additional_build_steps:
   append_base:
     - RUN $PYCMD -m pip install -U pip
     - ENV CFLAGS="-Wno-error=incompatible-pointer-types"
-    - COPY --chmod=644 _build/configs/google-cloud-cli.repo /etc/yum.repos.d/google-cloud-cli.repo
     - COPY --chmod=644 _build/configs/hashicorp.repo /etc/yum.repos.d/hashicorp.repo
     - RUN $PKGMGR install -y terraform && $PKGMGR clean all
+
+  # Collections' own test suites are never loaded by a job. Removed in the
+  # galaxy stage, before the final stage copies the collections in, so the
+  # space actually leaves the image (a later RUN rm would only hide it).
+  append_galaxy:
+    - RUN rm -rf /usr/share/ansible/collections/ansible_collections/*/*/tests
 
   prepend_builder:
     - RUN $PKGMGR install -y python3.11-devel
