@@ -5,21 +5,16 @@
 # and point `dependencies.python` at it in both EE files.
 ansible-sign
 boto3
-google-auth
 jmespath
 ncclient
 paramiko
 passlib
 pexpect>=4.5
 proxmoxer>=2.3
-pykerberos
 pyOpenSSL
-pypsrp[kerberos,credssp]
 python-daemon
-pywinrm[kerberos,credssp]
 pyyaml
 receptorctl==1.6.8            # keep in step with the pinned receptor image
 requests
-requests-credssp
 six
 toml

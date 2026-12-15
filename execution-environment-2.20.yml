@@ -30,8 +30,6 @@ dependencies:
 additional_build_files:
   - src: includes/ascender.sudoers
     dest: configs
-  - src: includes/google-cloud-cli.repo
-    dest: configs
   - src: includes/hashicorp.repo
     dest: configs
 
@@ -45,9 +43,14 @@ additional_build_steps:
     # ovirt-engine-sdk-python and others still emit
     # incompatible-pointer-types, an error as of gcc 14.
     - ENV CFLAGS="-Wno-error=incompatible-pointer-types"
-    - COPY --chmod=644 _build/configs/google-cloud-cli.repo /etc/yum.repos.d/google-cloud-cli.repo
     - COPY --chmod=644 _build/configs/hashicorp.repo /etc/yum.repos.d/hashicorp.repo
     - RUN $PKGMGR install -y terraform && $PKGMGR clean all
+
+  # Collections' own test suites are never loaded by a job. Removed in the
+  # galaxy stage, before the final stage copies the collections in, so the
+  # space actually leaves the image (a later RUN rm would only hide it).
+  append_galaxy:
+    - RUN rm -rf /usr/share/ansible/collections/ansible_collections/*/*/tests
 
   # Not in bindep.txt: bindep cannot template the interpreter name. Builder
   # stage only, so the headers stay out of the final image.
@@ -70,6 +73,15 @@ additional_build_steps:
       && chown -R ascender:ascender /runner
       && git lfs install --system
       && ln -s /usr/bin/podman-remote /usr/bin/podman
+    # Mitogen, opt-in. Its strategy plugins are linked into Ansible's default
+    # strategy path, so nothing changes until a job template sets
+    # ANSIBLE_STRATEGY=mitogen_linear (or mitogen_free). Pure Python, so it is
+    # installed here rather than going through the builder's wheel stage.
+    # 0.3.55 supports ansible-core 2.20 through 2.22.
+    - >-
+      RUN $PYCMD -m pip install --no-cache-dir mitogen==0.3.55
+      && mkdir -p /usr/share/ansible/plugins
+      && ln -s "$($PYCMD -c 'import ansible_mitogen, os; print(os.path.dirname(ansible_mitogen.__file__))')/plugins/strategy" /usr/share/ansible/plugins/strategy
     # User site-packages, so lookup plugins can import pip-installed modules.
     - RUN mkdir -p $($PYCMD -m site --user-site | sed "s|$HOME|$(pwd)|")
     - RUN chmod -R ug+rwx $($PYCMD -m site --user-site | sed "s|$HOME|$(pwd)|" | cut -d '/' -f1,2,3)

@@ -5,9 +5,9 @@ name: Build
 # manifest per variant.
 #
 # 2 variants x 2 arches = 4 build jobs in parallel, each on a runner native to
-# its arch. Do not swap this for QEMU: pykerberos, requests-credssp and
-# ovirt-engine-sdk-python have no prebuilt aarch64 wheels and compile from
-# source, which is unusably slow under emulation.
+# its arch. Do not swap this for QEMU: ovirt-engine-sdk-python has no
+# prebuilt aarch64 wheel and compiles from source, which is unusably slow
+# under emulation.
 on:
   workflow_call:
     inputs:
@@ -80,6 +80,10 @@ jobs:
       # On push, export by digest only; the merge job below turns the per-arch
       # digests into the tags people actually pull. On PR, build and throw away.
       #
+      # Layers are zstd, not gzip: smaller (the 2026-11 prototype measured 730 MB
+      # gzip vs 571 MB zstd) and faster to unpack. Pulling needs containerd 1.5+,
+      # CRI-O, or podman 4+. force-compression recompresses cached base layers too.
+      #
       # provenance is off because the attestation manifest it adds makes the
       # pushed reference an index, which `buildx imagetools create` cannot then
       # nest into the final manifest list.
@@ -95,7 +99,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.ansible }}-${{ matrix.arch }}
           outputs: >-
             ${{ inputs.push
-              && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE)
+              && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true,compression=zstd,compression-level=9,force-compression=true,oci-mediatypes=true', env.IMAGE)
               || 'type=cacheonly' }}
 
       - name: Export digest
